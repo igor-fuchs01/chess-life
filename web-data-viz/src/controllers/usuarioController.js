@@ -7,34 +7,19 @@ const MAX_NAME_LENGTH = 80;
 const MAX_EMAIL_LENGTH = 120;
 const DUPLICATE_ENTRY_CODE = "ER_DUP_ENTRY";
 
-/**
- * Creates an account and then its player profile (RF01, RF02, RF17).
- * The profile fields follow the same rules as PUT /perfis/atualizar.
- *
- * @route POST /usuarios/cadastrar
- * @fromHeader {string} Content-Type - "application/json", so Express can read the body.
- * @fromBody {string} nomeServer - The user's name, up to 80 characters.
- * @fromBody {string} emailServer - The login e-mail, unique (RN01).
- * @fromBody {string} senhaServer - The password, 8 to 100 characters and strong (RN02).
- * @fromBody {number} rating - The player's rating, from 0 to 3500.
- * @fromBody {number} ano_inicio - The year the user started playing, up to the current year.
- * @fromBody {string} bio - A short text about the user, up to 50 characters.
- * @fromBody {string} [abertura_favorita] - Optional: the favorite opening's name, up to 50 characters.
- * @response 201 {{id: number}} The account and the profile were created.
- * @response 400 {string} A field is missing or breaks a rule.
- * @response 409 {string} The e-mail is already registered.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function registerUser(req, res) {
-    const name = String(req.body.nomeServer || "").trim();
-    const email = String(req.body.emailServer || "").trim();
-    const password = String(req.body.senhaServer || "");
+    const name = readText(req.body.nomeServer);
+    const email = readText(req.body.emailServer);
+    const password = readText(req.body.senhaServer);
 
-    const error = validateNewUser(name, email, password) || perfilController.validateProfile(req.body);
-    if (error) {
-        res.status(400).send(error);
+    const userError = validateNewUser(name, email, password);
+    if (userError) {
+        res.status(400).send(userError);
+        return;
+    }
+    const profileError = perfilController.validateProfile(req.body);
+    if (profileError) {
+        res.status(400).send(profileError);
         return;
     }
 
@@ -51,23 +36,9 @@ async function registerUser(req, res) {
     }
 }
 
-/**
- * Checks an e-mail and password (RF03). The reply never tells which of the two was wrong.
- *
- * @route POST /usuarios/autenticar
- * @fromHeader {string} Content-Type - "application/json", so Express can read the body.
- * @fromBody {string} emailServer - The login e-mail.
- * @fromBody {string} senhaServer - The password.
- * @response 200 {{id: number, nome: string, email: string}} The user, to be kept in the browser session.
- * @response 400 {string} The e-mail or the password is missing.
- * @response 403 {string} The e-mail and the password do not match.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function authenticateUser(req, res) {
-    const email = String(req.body.emailServer || "").trim();
-    const password = String(req.body.senhaServer || "");
+    const email = readText(req.body.emailServer);
+    const password = readText(req.body.senhaServer);
 
     if (!email || !password) {
         res.status(400).send("Informe o e-mail e a senha.");
@@ -89,10 +60,6 @@ async function authenticateUser(req, res) {
     }
 }
 
-/**
- * Checks the sign-up fields against the business rules and the column sizes.
- * @returns {string|null} The error message, or null when every field is valid.
- */
 function validateNewUser(name, email, password) {
     if (!name || !email || !password) {
         return "Preencha o nome, o e-mail e a senha.";
@@ -109,11 +76,6 @@ function validateNewUser(name, email, password) {
     return validatePasswordStrength(password);
 }
 
-/**
- * Checks that a password is strong (RN02): at least 8 characters, with an uppercase letter,
- * a lowercase letter, a digit and a special character.
- * @returns {string|null} The error message, or null when the password is strong.
- */
 function validatePasswordStrength(password) {
     if (password.length < MIN_PASSWORD_LENGTH) {
         return `A senha precisa ter no mínimo ${MIN_PASSWORD_LENGTH} caracteres.`;
@@ -124,7 +86,8 @@ function validatePasswordStrength(password) {
     let hasDigit = false;
     let hasSpecialCharacter = false;
 
-    for (const character of password) {
+    for (let index = 0; index < password.length; index++) {
+        const character = password[index];
         if (character >= "A" && character <= "Z") {
             hasUppercase = true;
         } else if (character >= "a" && character <= "z") {
@@ -149,6 +112,13 @@ function validatePasswordStrength(password) {
         return "A senha precisa ter pelo menos um caractere especial.";
     }
     return null;
+}
+
+function readText(value) {
+    if (!value) {
+        return "";
+    }
+    return String(value);
 }
 
 module.exports = {
