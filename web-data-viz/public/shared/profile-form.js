@@ -50,39 +50,21 @@ const OPENINGS = [
   "Sistema Londres"
 ];
 
-/**
- * Adds the openings to a select, after the options it already has.
- * @param {HTMLSelectElement} select
- */
 function fillOpeningOptions(select) {
-  for (const opening of OPENINGS) {
-    select.append(new Option(opening, opening));
+  for (let index = 0; index < OPENINGS.length; index++) {
+    select.append(new Option(OPENINGS[index], OPENINGS[index]));
   }
 }
 
-/**
- * Reads the profile fields of a form into the API's body, with null for every empty field.
- * @param {HTMLFormElement} form
- * @returns {{rating: number|null, ano_inicio: number|null, bio: string|null, abertura_favorita: string|null}}
- */
 function readProfileFields(form) {
-  const bio = form.bio.value.trim();
-
   return {
     rating: readNumberField(form.rating.value),
     ano_inicio: readNumberField(form.startYear.value),
-    bio: bio === "" ? null : bio,
-    abertura_favorita: form.opening.value === "" ? null : form.opening.value
+    bio: readTextField(form.bio.value),
+    abertura_favorita: readTextField(form.opening.value)
   };
 }
 
-/**
- * Checks the profile on the page, for a quick reply; the API repeats the checks.
- * Rating, starting year and bio are required; the favorite opening may be "Nenhuma".
- * The bio needs no length check here: the field's maxlength already limits it.
- * @param {{rating: number|null, ano_inicio: number|null, bio: string|null, abertura_favorita: string|null}} profile
- * @returns {string|null} The error message, or null when the profile is valid.
- */
 function validateProfileFields(profile) {
   if (profile.rating === null || profile.ano_inicio === null || profile.bio === null) {
     return "Preencha o rating, o ano em que começou a jogar e a bio.";
@@ -98,20 +80,20 @@ function validateProfileFields(profile) {
   return null;
 }
 
-/**
- * @param {string} value - A form field's text.
- * @returns {number|null} The number, or null when the field is empty.
- */
 function readNumberField(value) {
-  return value === "" ? null : Number(value);
+  if (value === "") {
+    return null;
+  }
+  return Number(value);
 }
 
-/**
- * @param {number} value
- * @param {number} min
- * @param {number} max
- * @returns {boolean} True when the value is a whole number from min to max.
- */
+function readTextField(value) {
+  if (value === "") {
+    return null;
+  }
+  return value;
+}
+
 function isWholeNumberBetween(value, min, max) {
   return Number.isInteger(value) && value >= min && value <= max;
 }

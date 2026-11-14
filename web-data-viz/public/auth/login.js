@@ -1,14 +1,10 @@
 const loginForm = document.getElementById("login-form");
 const loginMessage = document.getElementById("login-message");
 
-/**
- * Checks the e-mail and password with the API and, when they are right, opens the dashboard.
- * @param {SubmitEvent} event
- */
 async function login(event) {
   event.preventDefault();
 
-  const email = loginForm.email.value.trim();
+  const email = loginForm.email.value;
   const password = loginForm.password.value;
 
   if (!email || !password) {
@@ -24,8 +20,11 @@ async function login(event) {
     });
 
     if (response.status !== 200) {
-      const errorText = await response.text();
-      showMessage(loginMessage, errorText || "Não foi possível entrar. Tente novamente.", "error");
+      let errorText = await response.text();
+      if (!errorText) {
+        errorText = "Não foi possível entrar. Tente novamente.";
+      }
+      showMessage(loginMessage, errorText, "error");
       return;
     }
 
