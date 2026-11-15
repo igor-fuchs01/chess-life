@@ -2,8 +2,6 @@ const PIECE_SYMBOLS = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
 };
-const START_PAGE = "play.html";
-const OPPONENT_DELAY_MS = 500;
 
 const currentUser = getSessionUser();
 const boardElement = document.getElementById("board");
@@ -22,31 +20,23 @@ let result;
 let selectedSquare;
 let targets;
 
-/**
- * Reads the list and the exercise from the address (?lista=2&exercicio=6) and loads the exercise.
- * Without valid ids, it goes back to the start screen.
- */
 function startPage() {
   const address = new URLSearchParams(window.location.search);
   listId = address.get("lista");
   const exerciseId = Number(address.get("exercicio"));
 
   if (!listId || !exerciseId) {
-    window.location = START_PAGE;
+    window.location = "play.html";
     return;
   }
 
-  document.getElementById("back-link").href = `${START_PAGE}?lista=${listId}`;
+  document.getElementById("back-link").href = `play.html?lista=${listId}`;
   retryButton.addEventListener("click", startAttempt);
 
   loadExercise(exerciseId);
   loadNextExercise(exerciseId);
 }
 
-/**
- * Reads the exercise's position and solution from the API and starts the first attempt.
- * @param {number} exerciseId
- */
 async function loadExercise(exerciseId) {
   try {
     const response = await fetch(`/exercicios/buscar/${exerciseId}`);
@@ -63,11 +53,6 @@ async function loadExercise(exerciseId) {
   }
 }
 
-/**
- * Points the "Próximo exercício" link to the exercise after this one in its list.
- * The link stays empty, and so hidden, for the last exercise of the list.
- * @param {number} exerciseId
- */
 async function loadNextExercise(exerciseId) {
   try {
     const response = await fetch(`/exercicios/listar/${listId}/${currentUser.id}`);
@@ -86,9 +71,6 @@ async function loadNextExercise(exerciseId) {
   }
 }
 
-/**
- * Sets up the exercise's position. The user always plays White, drawn at the bottom of the board.
- */
 function startAttempt() {
   board = readBoardFromPosition(exercise.posicao);
   moves = [];
@@ -103,12 +85,6 @@ function startAttempt() {
   render();
 }
 
-/**
- * Selects one of the user's pieces, or moves the selected piece to the clicked square.
- * Clicks are ignored after the attempt ends and while the opponent is replying.
- * @param {number} row
- * @param {number} column
- */
 function handleSquareClick(row, column) {
   const isOpponentTurn = moves.length % 2 === 1;
   if (result || isOpponentTurn) {
@@ -131,13 +107,6 @@ function handleSquareClick(row, column) {
   render();
 }
 
-/**
- * Plays the user's move and compares it with the next solution move: the same piece must go to the same square.
- * A different move ends the attempt as wrong, the last solution move ends it as solved,
- * and any other right move gets the opponent's reply.
- * @param {{row: number, column: number}} from
- * @param {{row: number, column: number}} to
- */
 function playUserMove(from, to) {
   const solutionSan = exercise.solucao[moves.length];
   const expected = readSanMove(solutionSan);
@@ -159,12 +128,9 @@ function playUserMove(from, to) {
     return;
   }
   render();
-  setTimeout(playOpponentReply, OPPONENT_DELAY_MS);
+  setTimeout(playOpponentReply, 500);
 }
 
-/**
- * Plays Black's reply written in the solution: finds the piece that can reach the reply's square.
- */
 function playOpponentReply() {
   const san = exercise.solucao[moves.length];
   const reply = readSanMove(san);
@@ -175,7 +141,10 @@ function playOpponentReply() {
       if (board[row][column] !== blackPiece) {
         continue;
       }
-      for (const target of getTargets(board, row, column)) {
+
+      const pieceTargets = getTargets(board, row, column);
+      for (let index = 0; index < pieceTargets.length; index++) {
+        const target = pieceTargets[index];
         if (getSquareName(target.row, target.column) === reply.square) {
           moves.push(san);
           applyMove({ row, column }, target);
@@ -187,11 +156,6 @@ function playOpponentReply() {
   }
 }
 
-/**
- * Moves the piece, remembers the move for the highlight and clears the selection.
- * @param {{row: number, column: number}} from
- * @param {{row: number, column: number}} to
- */
 function applyMove(from, to) {
   movePiece(board, from, to);
   lastMove = { from, to };
@@ -199,10 +163,6 @@ function applyMove(from, to) {
   targets = [];
 }
 
-/**
- * Stops the attempt, offers to try again, offers the next exercise when this one was solved, and saves the attempt.
- * @param {"solved"|"wrong"} attemptResult
- */
 function endAttempt(attemptResult) {
   result = attemptResult;
   retryButton.hidden = false;
@@ -211,9 +171,6 @@ function endAttempt(attemptResult) {
   saveAttempt();
 }
 
-/**
- * Sends the attempt's moves to the API, which compares them with the solution and saves the result.
- */
 async function saveAttempt() {
   const attempt = {
     fk_lista: listId,
@@ -238,18 +195,12 @@ async function saveAttempt() {
   }
 }
 
-/**
- * Redraws the board, the status and the move list.
- */
 function render() {
   renderBoard();
   renderStatus();
   renderMoveList();
 }
 
-/**
- * Draws the 64 squares, from the 8th rank at the top to the 1st at the bottom, so White is at the bottom.
- */
 function renderBoard() {
   const checkedKing = findCheckedKing();
   boardElement.innerHTML = "";
@@ -261,30 +212,38 @@ function renderBoard() {
   }
 }
 
-/**
- * Builds one square button, marked when it is selected, a move target, part of the last move or a king in check.
- * After a wrong move, its squares are marked in red instead of the usual highlight.
- * @param {number} row
- * @param {number} column
- * @param {{row: number, column: number}|null} checkedKing
- * @returns {HTMLButtonElement}
- */
 function createSquare(row, column, checkedKing) {
   const piece = board[row][column];
   const square = document.createElement("button");
   square.type = "button";
-  square.className = (row + column) % 2 === 0 ? "dark" : "light";
-  square.textContent = PIECE_SYMBOLS[piece] || "";
   square.addEventListener("click", () => handleSquareClick(row, column));
 
+  if ((row + column) % 2 === 0) {
+    square.className = "dark";
+  } else {
+    square.className = "light";
+  }
+
+  if (piece !== "") {
+    square.textContent = PIECE_SYMBOLS[piece];
+  }
+
   if (isTarget(row, column)) {
-    square.classList.add(piece !== "" ? "capture" : "target");
+    if (piece !== "") {
+      square.classList.add("capture");
+    } else {
+      square.classList.add("target");
+    }
   }
   if (isSameSquare(selectedSquare, row, column)) {
     square.classList.add("selected");
   }
   if (lastMove && (isSameSquare(lastMove.from, row, column) || isSameSquare(lastMove.to, row, column))) {
-    square.classList.add(result === "wrong" ? "wrong-move" : "last-move");
+    if (result === "wrong") {
+      square.classList.add("wrong-move");
+    } else {
+      square.classList.add("last-move");
+    }
   }
   if (isSameSquare(checkedKing, row, column)) {
     square.classList.add("check");
@@ -292,13 +251,9 @@ function createSquare(row, column, checkedKing) {
   return square;
 }
 
-/**
- * Finds the black king when the last move put it in check. Only the user's solution moves carry the "+" or "#"
- * sign (Black's replies never give check), so the sign tells it without checking the rules.
- * @returns {{row: number, column: number}|null}
- */
 function findCheckedKing() {
   const lastSan = moves[moves.length - 1];
+  // Only the user's solution moves carry "+" or "#", so the sign tells the check without checking the rules.
   if (!lastSan || !(lastSan.endsWith("+") || lastSan.endsWith("#"))) {
     return null;
   }
@@ -313,9 +268,6 @@ function findCheckedKing() {
   return null;
 }
 
-/**
- * Shows how many moves are left to mate, that the opponent is replying, or how the attempt ended.
- */
 function renderStatus() {
   statusElement.classList.toggle("wrong", result === "wrong");
   if (result === "solved") {
@@ -335,9 +287,6 @@ function renderStatus() {
   statusElement.textContent = `Brancas jogam e dão mate em ${movesLeft}.`;
 }
 
-/**
- * Lists the moves in numbered lines of two: the user's move and the opponent's reply, such as "1. Bxf7+ Ke7".
- */
 function renderMoveList() {
   moveListElement.innerHTML = "";
   document.getElementById("moves-empty").hidden = moves.length > 0;
@@ -350,28 +299,15 @@ function renderMoveList() {
   }
 }
 
-/**
- * Tells whether the selected piece can move to a square.
- * @param {number} row
- * @param {number} column
- * @returns {boolean}
- */
 function isTarget(row, column) {
-  for (const target of targets) {
-    if (target.row === row && target.column === column) {
+  for (let index = 0; index < targets.length; index++) {
+    if (targets[index].row === row && targets[index].column === column) {
       return true;
     }
   }
   return false;
 }
 
-/**
- * Tells whether a square is at the given row and column.
- * @param {{row: number, column: number}|null} square
- * @param {number} row
- * @param {number} column
- * @returns {boolean}
- */
 function isSameSquare(square, row, column) {
   return square !== null && square.row === row && square.column === column;
 }
