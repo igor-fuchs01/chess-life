@@ -1,18 +1,5 @@
 const exercicioModel = require("../models/exercicioModel");
 
-/**
- * Lists a list's exercises in order, with whether the user has solved each one (RF08).
- *
- * @route GET /exercicios/listar/:idLista/:idUsuario
- * @fromRoute {number} idLista - The list's id.
- * @fromRoute {number} idUsuario - The user's id.
- * @response 200 {object[]} The exercises.
- * @response 204 The list has no exercises.
- * @response 400 {string} The list id or the user id is not a positive whole number.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function listExercises(req, res) {
     const listId = parseId(req.params.idLista);
     if (!listId) {
@@ -38,18 +25,6 @@ async function listExercises(req, res) {
     }
 }
 
-/**
- * Reads an exercise to solve, with its solution split into moves (RF08).
- *
- * @route GET /exercicios/buscar/:idExercicio
- * @fromRoute {number} idExercicio - The exercise's id.
- * @response 200 {object} The exercise and its solution.
- * @response 400 {string} The exercise id is not a positive whole number.
- * @response 404 {string} The exercise does not exist.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function findExercise(req, res) {
     const exerciseId = parseId(req.params.idExercicio);
     if (!exerciseId) {
@@ -71,14 +46,12 @@ async function findExercise(req, res) {
     }
 }
 
-/**
- * Reads an id from the URL.
- * @param {string} value
- * @returns {number|null} The id, or null when it is not a positive whole number.
- */
 function parseId(value) {
     const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
+    if (Number.isInteger(id) && id > 0) {
+        return id;
+    }
+    return null;
 }
 
 module.exports = {

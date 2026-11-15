@@ -3,23 +3,6 @@ const exercicioModel = require("../models/exercicioModel");
 
 const MISSING_REFERENCE_CODE = "ER_NO_REFERENCED_ROW_2";
 
-/**
- * Compares an attempt's moves with the exercise's solution and saves whether it was right (RF08, RN04).
- * Move legality is not checked here: the exercise page only allows legal moves.
- *
- * @route POST /tentativas/cadastrar/:idUsuario
- * @fromHeader {string} Content-Type - "application/json", so Express can read the body.
- * @fromRoute {number} idUsuario - The user's id.
- * @fromBody {number} fk_lista - The id of the list the exercise was opened from.
- * @fromBody {number} fk_exercicio - The exercise's id.
- * @fromBody {string[]} lances - Every move played, in SAN, the opponent's replies included.
- * @response 201 {{id: number, acertou: boolean}} The attempt was saved.
- * @response 400 {string} The user id is invalid, or a field is missing or wrong.
- * @response 404 {string} The user, the exercise or the exercise in that list does not exist.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function registerAttempt(req, res) {
     const userId = parseId(req.params.idUsuario);
     if (!userId) {
@@ -57,18 +40,6 @@ async function registerAttempt(req, res) {
     }
 }
 
-/**
- * Lists the user's attempts, newest first (RF10).
- *
- * @route GET /tentativas/listar/:idUsuario
- * @fromRoute {number} idUsuario - The user's id.
- * @response 200 {object[]} The attempts.
- * @response 204 The user has no attempts.
- * @response 400 {string} The user id is not a positive whole number.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function listAttempts(req, res) {
     const userId = parseId(req.params.idUsuario);
     if (!userId) {
@@ -89,13 +60,6 @@ async function listAttempts(req, res) {
     }
 }
 
-/**
- * Checks the body of a new attempt: the list and exercise ids and that every move is filled-in text.
- * The move format and legality are not checked here: the exercise page only allows legal moves,
- * and a move in any other form simply does not match the solution.
- * @param {object} body - The request body.
- * @returns {string|null} The error message, or null when the attempt is valid.
- */
 function validateAttempt(body) {
     if (!parseId(body.fk_lista)) {
         return "Lista inválida.";
@@ -106,20 +70,14 @@ function validateAttempt(body) {
     if (!Array.isArray(body.lances) || body.lances.length === 0) {
         return "Informe os lances da tentativa.";
     }
-    for (const move of body.lances) {
-        if (move === "") {
-            return `Lance inválido: ${move}`;
+    for (let index = 0; index < body.lances.length; index++) {
+        if (body.lances[index] === "") {
+            return `Lance inválido: ${body.lances[index]}`;
         }
     }
     return null;
 }
 
-/**
- * Tells whether an attempt played the whole solution, move by move (RN04).
- * @param {string[]} moves - The attempt's moves in SAN, the opponent's replies included.
- * @param {string[]} solution - The exercise's solution in SAN.
- * @returns {boolean}
- */
 function isWholeSolution(moves, solution) {
     if (moves.length !== solution.length) {
         return false;
@@ -132,14 +90,12 @@ function isWholeSolution(moves, solution) {
     return true;
 }
 
-/**
- * Reads an id from the URL or the body.
- * @param {*} value
- * @returns {number|null} The id, or null when it is not a positive whole number.
- */
 function parseId(value) {
     const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
+    if (Number.isInteger(id) && id > 0) {
+        return id;
+    }
+    return null;
 }
 
 module.exports = {

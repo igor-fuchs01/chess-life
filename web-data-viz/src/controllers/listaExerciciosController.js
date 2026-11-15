@@ -1,17 +1,5 @@
 const listaExerciciosModel = require("../models/listaExerciciosModel");
 
-/**
- * Lists the exercise lists with how many exercises the user has solved in each (RF08, RF09).
- *
- * @route GET /listasExercicios/listar/:idUsuario
- * @fromRoute {number} idUsuario - The user's id.
- * @response 200 {object[]} The lists, in order.
- * @response 204 There are no lists.
- * @response 400 {string} The user id is not a positive whole number.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function listLists(req, res) {
     const userId = parseId(req.params.idUsuario);
     if (!userId) {
@@ -32,14 +20,12 @@ async function listLists(req, res) {
     }
 }
 
-/**
- * Reads an id from the URL.
- * @param {string} value
- * @returns {number|null} The id, or null when it is not a positive whole number.
- */
 function parseId(value) {
     const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
+    if (Number.isInteger(id) && id > 0) {
+        return id;
+    }
+    return null;
 }
 
 module.exports = {

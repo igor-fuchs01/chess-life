@@ -3,18 +3,6 @@ const perfilModel = require("../models/perfilModel");
 const MAX_RATING = 3500;
 const MAX_BIO_LENGTH = 50;
 
-/**
- * Reads the user's player profile (RF17).
- *
- * @route GET /perfis/buscar/:idUsuario
- * @fromRoute {number} idUsuario - The user's id.
- * @response 200 {object} The profile.
- * @response 204 The user has no profile.
- * @response 400 {string} The user id is not a positive whole number.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function findProfile(req, res) {
     const userId = parseId(req.params.idUsuario);
     if (!userId) {
@@ -35,23 +23,6 @@ async function findProfile(req, res) {
     }
 }
 
-/**
- * Replaces every field of the user's player profile (RF17).
- *
- * @route PUT /perfis/atualizar/:idUsuario
- * @fromHeader {string} Content-Type - "application/json", so Express can read the body.
- * @fromRoute {number} idUsuario - The user's id.
- * @fromBody {number} rating - The player's rating, from 0 to 3500.
- * @fromBody {number} ano_inicio - The year the user started playing, up to the current year.
- * @fromBody {string} bio - A short text about the user, up to 50 characters.
- * @fromBody {string} [abertura_favorita] - Optional: the favorite opening's name, up to 50 characters.
- * @response 204 The profile was updated.
- * @response 400 {string} The user id is invalid, or a field is missing or breaks a rule.
- * @response 404 {string} The user has no profile.
- * @response 500 {string} Unexpected server or database error.
- * @param {object} req
- * @param {object} res
- */
 async function updateProfile(req, res) {
     const userId = parseId(req.params.idUsuario);
     if (!userId) {
@@ -78,13 +49,6 @@ async function updateProfile(req, res) {
     }
 }
 
-/**
- * Checks the profile fields. Rating, starting year and bio are required; the favorite opening may be empty,
- * for a user who has none.
- * Also used by the sign-up, which creates the profile together with the account.
- * @param {object} body - The request body.
- * @returns {string|null} The error message, or null when every field is valid.
- */
 function validateProfile(body) {
     if (isEmpty(body.rating) || isEmpty(body.ano_inicio) || isEmpty(body.bio)) {
         return "Preencha o rating, o ano de início e a bio.";
@@ -101,46 +65,34 @@ function validateProfile(body) {
     return null;
 }
 
-/**
- * Turns a validated body into the model's profile. Also used by the sign-up.
- * @param {object} body - The request body, already validated.
- * @returns {{rating: number, anoInicio: number, bio: string, aberturaFavorita: string|null}}
- */
 function readProfile(body) {
+    let favoriteOpening = body.abertura_favorita;
+    if (isEmpty(favoriteOpening)) {
+        favoriteOpening = null;
+    }
+
     return {
         rating: body.rating,
         anoInicio: body.ano_inicio,
         bio: body.bio,
-        aberturaFavorita: isEmpty(body.abertura_favorita) ? null : body.abertura_favorita
+        aberturaFavorita: favoriteOpening
     };
 }
 
-/**
- * @param {*} value
- * @returns {boolean} True when the field was left empty: null, missing or empty text.
- */
 function isEmpty(value) {
     return value === null || value === undefined || value === "";
 }
 
-/**
- * @param {*} value
- * @param {number} min
- * @param {number} max
- * @returns {boolean} True when the value is a whole number from min to max.
- */
 function isWholeNumberBetween(value, min, max) {
     return Number.isInteger(value) && value >= min && value <= max;
 }
 
-/**
- * Reads an id from the URL or the body.
- * @param {*} value
- * @returns {number|null} The id, or null when it is not a positive whole number.
- */
 function parseId(value) {
     const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
+    if (Number.isInteger(id) && id > 0) {
+        return id;
+    }
+    return null;
 }
 
 module.exports = {
