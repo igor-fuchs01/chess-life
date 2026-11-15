@@ -1,19 +1,18 @@
 const HOME_PATH = "index.html";
 const LOGIN_PATH = "auth/login.html";
 
-/**
- * Fills the page's <aside id="site-sidebar"> with the logo, the navigation menu and the bottom buttons.
- * Closed, the sidebar shows only the icons; the CSS opens it over the page on hover or keyboard focus.
- * Logged-in users see "Exercícios" and "Dashboard" in the menu. At the bottom, everyone sees the theme button,
- * followed by "Entrar" for visitors or, in its place, "Sair" for logged-in users.
- */
 function renderSidebar() {
   const user = getSessionUser();
+  const links = getNavigationLinks(user);
   let navigation = "";
 
-  for (const link of getNavigationLinks(user)) {
+  for (let index = 0; index < links.length; index++) {
+    const link = links[index];
     const isActive = isCurrentPage(link.path) || (link.relatedPath && isCurrentPage(link.relatedPath));
-    const activeClass = isActive ? " active" : "";
+    let activeClass = "";
+    if (isActive) {
+      activeClass = " active";
+    }
     let address = '/' + link.path;
 
     navigation += `
@@ -32,7 +31,10 @@ function renderSidebar() {
         <span class="sidebar-icon" aria-hidden="true">⏻</span><span class="sidebar-label">Sair</span>
       </button>`;
   } else {
-    const activeClass = isCurrentPage(LOGIN_PATH) ? " active" : "";
+    let activeClass = "";
+    if (isCurrentPage(LOGIN_PATH)) {
+      activeClass = " active";
+    }
     bottomButtons += `
       <a href="/${LOGIN_PATH}" class="sidebar-item${activeClass}" title="Entrar">
         <img class="sidebar-icon door" src="/assets/porta.svg" alt=""><span class="sidebar-label">Entrar</span>
@@ -51,36 +53,42 @@ function renderSidebar() {
   if (user) {
     document.getElementById("logout-button").addEventListener("click", endSession);
   }
-
+  
   const themeButton = document.getElementById("theme-button");
+  document.documentElement.dataset.theme = "dark";
   updateThemeButton(themeButton);
   themeButton.addEventListener("click", () => {
     toggleTheme();
     updateThemeButton(themeButton);
-    // A clicked button keeps the focus, and :focus-within would keep the sidebar open after the mouse leaves.
     themeButton.blur();
   });
 }
 
-/**
- * Shows on the theme button the theme it switches to: a sun in the dark theme, a moon in the light one.
- * @param {HTMLButtonElement} button
- */
 function updateThemeButton(button) {
-  const isDark = getCurrentTheme() === DARK_THEME;
-  const label = isDark ? "Modo claro" : "Modo escuro";
+  let label = "Modo escuro";
+  let icon = "☾";
+  if (getCurrentTheme() === "dark") {
+    label = "Modo claro";
+    icon = "☼︎";
+  }
 
-  button.querySelector(".sidebar-icon").textContent = isDark ? "☀" : "☾";
+  button.querySelector(".sidebar-icon").textContent = icon;
   button.querySelector(".sidebar-label").textContent = label;
   button.title = label;
 }
 
-/**
- * Lists the menu links, with paths relative to the site root.
- * @param {object|null} user - The logged-in user, or null for a visitor.
- * A link's optional relatedPath is another page that also highlights it, such as the exercise page for "Exercícios".
- * @returns {{path: string, label: string, icon: string, relatedPath?: string}[]}
- */
+function getCurrentTheme() {
+  return document.documentElement.dataset.theme;
+}
+
+function toggleTheme() {
+  if (getCurrentTheme() === "dark") {
+    document.documentElement.dataset.theme = "light";
+  } else {
+    document.documentElement.dataset.theme = "dark";
+  }
+}
+
 function getNavigationLinks(user) {
   const links = [
     { path: HOME_PATH, label: "Minha história", icon: "♚" },
@@ -96,15 +104,9 @@ function getNavigationLinks(user) {
   return links;
 }
 
-/**
- * Tells whether a menu link points to the page being viewed.
- * @param {string} path - Link path relative to the site root.
- * @returns {boolean}
- */
 function isCurrentPage(path) {
   const currentPath = window.location.pathname;
 
-  // The server serves the home page at "/", without "index.html" in the address.
   if (path === HOME_PATH && currentPath.endsWith("/")) {
     return true;
   }
@@ -112,21 +114,12 @@ function isCurrentPage(path) {
   return currentPath.endsWith(path);
 }
 
-/**
- * Fills the page's <footer id="site-footer">.
- */
 function renderFooter() {
   const footer = document.getElementById("site-footer");
   footer.className = "site-footer";
   footer.textContent = "Chess Life · Projeto Individual de Pesquisa e Inovação · SPTech 2026 · Igor Fuchs Pereira";
 }
 
-/**
- * Shows a feedback message below a form.
- * @param {HTMLElement} element - The element with the "message" class.
- * @param {string} text - Text shown to the user.
- * @param {"error"|"success"} type - Message style.
- */
 function showMessage(element, text, type) {
   element.textContent = text;
   element.className = `message ${type}`;
