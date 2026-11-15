@@ -1,21 +1,11 @@
-// Player profile on the game's start screen: the player card and the dialog that edits it.
-// The profile is created at sign-up, so the dialog only updates it.
-const NO_PROFILE_TEXT = "Perfil não encontrado.";
-const NO_BIO_TEXT = "Sem bio.";
-const EMPTY_FIELD_TEXT = "—";
-
 const profileUser = getSessionUser();
 const profileDialog = document.getElementById("profile-dialog");
 const profileForm = document.getElementById("profile-form");
 const profileMessage = document.getElementById("profile-message");
 const bioField = document.getElementById("bio");
 
-// The user's profile as the API returned it, or null when it was not found.
 let savedProfile = null;
 
-/**
- * Connects the profile buttons, fills the opening options and loads the user's profile.
- */
 function startProfile() {
   document.getElementById("player-name").textContent = profileUser.name;
   document.getElementById("profile-button").addEventListener("click", openProfileDialog);
@@ -27,25 +17,22 @@ function startProfile() {
   loadProfile();
 }
 
-/**
- * Reads the user's profile from the API and shows it on the player card.
- */
 async function loadProfile() {
   try {
     const response = await fetch(`/perfis/buscar/${profileUser.id}`);
     if (!response.ok) {
       throw new Error(await response.text());
     }
-    savedProfile = response.status === 204 ? null : await response.json();
+    savedProfile = null;
+    if (response.status !== 204) {
+      savedProfile = await response.json();
+    }
     renderPlayerCard();
   } catch {
     document.getElementById("player-bio").textContent = "Não foi possível carregar o perfil.";
   }
 }
 
-/**
- * Shows the saved profile on the player card. Without a profile there is nothing to edit, so the button hides.
- */
 function renderPlayerCard() {
   const hasProfile = savedProfile !== null;
 
@@ -53,34 +40,27 @@ function renderPlayerCard() {
   document.getElementById("profile-button").hidden = !hasProfile;
 
   if (!hasProfile) {
-    document.getElementById("player-bio").textContent = NO_PROFILE_TEXT;
+    document.getElementById("player-bio").textContent = "Perfil não encontrado.";
     return;
   }
 
-  document.getElementById("player-bio").textContent = savedProfile.bio ?? NO_BIO_TEXT;
-  document.getElementById("player-rating").textContent = savedProfile.rating ?? EMPTY_FIELD_TEXT;
-  document.getElementById("player-start-year").textContent = savedProfile.ano_inicio ?? EMPTY_FIELD_TEXT;
-  document.getElementById("player-opening").textContent = savedProfile.abertura_favorita ?? EMPTY_FIELD_TEXT;
+  document.getElementById("player-bio").textContent = readValueOrDefault(savedProfile.bio, "Sem bio.");
+  document.getElementById("player-rating").textContent = readValueOrDefault(savedProfile.rating, "—");
+  document.getElementById("player-start-year").textContent = readValueOrDefault(savedProfile.ano_inicio, "—");
+  document.getElementById("player-opening").textContent = readValueOrDefault(savedProfile.abertura_favorita, "—");
 }
 
-/**
- * Opens the dialog with the saved profile in the form.
- */
 function openProfileDialog() {
-  profileForm.rating.value = savedProfile.rating ?? "";
-  profileForm.startYear.value = savedProfile.ano_inicio ?? "";
-  profileForm.opening.value = savedProfile.abertura_favorita ?? "";
-  bioField.value = savedProfile.bio ?? "";
+  profileForm.rating.value = readValueOrDefault(savedProfile.rating, "");
+  profileForm.startYear.value = readValueOrDefault(savedProfile.ano_inicio, "");
+  profileForm.opening.value = readValueOrDefault(savedProfile.abertura_favorita, "");
+  bioField.value = readValueOrDefault(savedProfile.bio, "");
   updateBioCount();
 
   profileMessage.className = "message";
   profileDialog.showModal();
 }
 
-/**
- * Updates the profile, then shows the new information on the player card.
- * @param {SubmitEvent} event
- */
 async function saveProfile(event) {
   event.preventDefault();
 
@@ -99,8 +79,11 @@ async function saveProfile(event) {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      showMessage(profileMessage, errorText || "Não foi possível salvar o perfil.", "error");
+      let errorText = await response.text();
+      if (!errorText) {
+        errorText = "Não foi possível salvar o perfil.";
+      }
+      showMessage(profileMessage, errorText, "error");
       return;
     }
 
@@ -111,11 +94,15 @@ async function saveProfile(event) {
   }
 }
 
-/**
- * Shows how many of the bio's 50 characters are used.
- */
 function updateBioCount() {
   document.getElementById("bio-count").textContent = bioField.value.length;
+}
+
+function readValueOrDefault(value, defaultValue) {
+  if (value === null || value === undefined) {
+    return defaultValue;
+  }
+  return value;
 }
 
 startProfile();
