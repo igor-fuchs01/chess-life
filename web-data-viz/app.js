@@ -1,6 +1,9 @@
-const ENVIRONMENT_FILE = process.env.NODE_ENV === 'dev' ? '.env.dev' : '.env';
-
-require("dotenv").config({ path: ENVIRONMENT_FILE });
+let environmentFile = '.env';
+if (process.env.NODE_ENV === 'dev') {
+    environmentFile = '.env.dev';
+}
+console.log(environmentFile)
+require("dotenv").config({ path: environmentFile });
 
 const express = require("express");
 const cors = require("cors");
@@ -36,5 +39,5 @@ app.listen(process.env.APP_PORT, function () {
     ### ###  ##       ##  ##            ## ##    ##  ##     ##     ##  ##             ####      ##     ##      
     ##   ##  ######   #####             ####     ##  ##     ##     ##  ##              ##      ####    ######  
     \n\n\n
-    Chess Life running at http://${process.env.APP_HOST}:${process.env.APP_PORT} (${process.env.AMBIENTE_PROCESSO}, reading ${ENVIRONMENT_FILE})`);
+    Chess Life running at http://${process.env.APP_HOST}:${process.env.APP_PORT} (${process.env.AMBIENTE_PROCESSO}, reading ${environmentFile})`);
 });
