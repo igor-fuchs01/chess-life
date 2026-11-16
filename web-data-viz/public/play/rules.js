@@ -8,19 +8,18 @@ const BISHOP_DIRECTIONS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 const QUEEN_DIRECTIONS = ROOK_DIRECTIONS.concat(BISHOP_DIRECTIONS);
 const WHITE_PAWN_START_ROW = 1;
 
-/**
- * Builds the board from the exercise's position: each piece with its square, separated by spaces,
- * such as "Kh1 Rg1 Nf6 kh8 ph7" (white king on h1, white rook on g1, … black pawn on h7).
- * @param {string} position
- * @returns {string[][]}
- */
 function readBoardFromPosition(position) {
   const board = [];
   for (let row = 0; row < BOARD_SIZE; row++) {
-    board.push(Array(BOARD_SIZE).fill(""));
+    board.push([]);
+    for (let column = 0; column < BOARD_SIZE; column++) {
+      board[row].push("");
+    }
   }
 
-  for (const pieceText of position.split(" ")) {
+  const pieceTexts = position.split(" ");
+  for (let index = 0; index < pieceTexts.length; index++) {
+    const pieceText = pieceTexts[index];
     const piece = pieceText[0];
     const column = FILES.indexOf(pieceText[1]);
     const row = Number(pieceText[2]) - 1;
@@ -29,13 +28,6 @@ function readBoardFromPosition(position) {
   return board;
 }
 
-/**
- * Lists the squares the piece on a square can move to.
- * @param {string[][]} board
- * @param {number} row
- * @param {number} column
- * @returns {{row: number, column: number}[]}
- */
 function getTargets(board, row, column) {
   switch (board[row][column].toLowerCase()) {
     case "p":
@@ -53,15 +45,12 @@ function getTargets(board, row, column) {
   }
 }
 
-/**
- * Knight and king: one jump or step to each side, onto an empty square or an enemy piece.
- */
 function getStepTargets(board, row, column, steps) {
   const targets = [];
 
-  for (const [rowStep, columnStep] of steps) {
-    const targetRow = row + rowStep;
-    const targetColumn = column + columnStep;
+  for (let index = 0; index < steps.length; index++) {
+    const targetRow = row + steps[index][0];
+    const targetColumn = column + steps[index][1];
     if (isInsideBoard(targetRow, targetColumn) && !isSameColor(board, row, column, targetRow, targetColumn)) {
       targets.push({ row: targetRow, column: targetColumn });
     }
@@ -69,14 +58,12 @@ function getStepTargets(board, row, column, steps) {
   return targets;
 }
 
-/**
- * Rook, bishop and queen: along each direction until the edge of the board, stopping before a piece
- * of the same color or on an enemy piece.
- */
 function getSlideTargets(board, row, column, directions) {
   const targets = [];
 
-  for (const [rowStep, columnStep] of directions) {
+  for (let index = 0; index < directions.length; index++) {
+    const rowStep = directions[index][0];
+    const columnStep = directions[index][1];
     let targetRow = row + rowStep;
     let targetColumn = column + columnStep;
 
@@ -93,14 +80,10 @@ function getSlideTargets(board, row, column, directions) {
   return targets;
 }
 
-/**
- * White pawn: one square forward (towards the 8th rank) if it is empty, two from its starting row if both
- * are empty, and one square diagonally forward to capture a black piece.
- * Only White's pawns are moved: the user plays White and Black's replies are never pawn moves.
- */
 function getPawnTargets(board, row, column) {
   const targets = [];
 
+  // Only White's pawns move forward here: Black's replies are never pawn moves.
   if (board[row + 1][column] === "") {
     targets.push({ row: row + 1, column: column });
 
@@ -112,23 +95,11 @@ function getPawnTargets(board, row, column) {
   return targets;
 }
 
-/**
- * Moves a piece on the board, capturing whatever stood on the destination.
- * @param {string[][]} board
- * @param {{row: number, column: number}} from
- * @param {{row: number, column: number}} to
- */
 function movePiece(board, from, to) {
   board[to.row][to.column] = board[from.row][from.column];
   board[from.row][from.column] = "";
 }
 
-/**
- * Reads the piece and the destination of a move in standard algebraic notation (SAN).
- * "Qxf7#" is a queen going to f7; a move without a piece letter, such as "exd5", is a pawn move.
- * @param {string} san
- * @returns {{piece: string, square: string}} The piece as White's letter, such as "Q", and the square name.
- */
 function readSanMove(san) {
   const move = san.replace("+", "").replace("#", "");
   let letter = "P";
@@ -142,55 +113,36 @@ function readSanMove(san) {
   };
 }
 
-/**
- * Writes a move in short SAN, such as "Nf3", "Qxf7" or "exd5", without check or mate signs.
- * Used for the user's wrong moves, which are saved but never compared with anything.
- * @param {string[][]} board - The board before the move.
- * @param {{row: number, column: number}} from - The square of one of White's pieces, so its letter is uppercase.
- * @param {{row: number, column: number}} to
- * @returns {string}
- */
 function writeSanMove(board, from, to) {
   const letter = board[from.row][from.column];
   const isCapture = board[to.row][to.column] !== "";
   const square = getSquareName(to.row, to.column);
 
-  if (letter === "P") {
-    return isCapture ? `${FILES[from.column]}x${square}` : square;
+  if (letter === "P" && isCapture) {
+    return `${FILES[from.column]}x${square}`;
   }
-  return letter + (isCapture ? "x" : "") + square;
+  if (letter === "P") {
+    return square;
+  }
+  if (isCapture) {
+    return letter + "x" + square;
+  }
+  return letter + square;
 }
 
-/**
- * Names a square as in chess notation, such as "e4".
- * @param {number} row
- * @param {number} column
- * @returns {string}
- */
 function getSquareName(row, column) {
   return FILES[column] + (row + 1);
 }
 
-/**
- * Tells whether a piece is White's: White's letters are uppercase.
- * @param {string} piece
- * @returns {boolean}
- */
 function isWhitePiece(piece) {
   return piece === piece.toUpperCase();
 }
 
-/**
- * Tells whether the target square holds a piece of the same color as the piece on the origin square.
- */
 function isSameColor(board, row, column, targetRow, targetColumn) {
   const target = board[targetRow][targetColumn];
   return target !== "" && isWhitePiece(target) === isWhitePiece(board[row][column]);
 }
 
-/**
- * Tells whether a row and column are on the board.
- */
 function isInsideBoard(row, column) {
   return row >= 0 && row < BOARD_SIZE && column >= 0 && column < BOARD_SIZE;
 }
