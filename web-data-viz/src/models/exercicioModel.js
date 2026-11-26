@@ -1,41 +1,27 @@
 const database = require("../database/config");
 
-/**
- * Lists the exercises of a list in their order, with whether the user has solved each one in that list.
- * @param {number} listId
- * @param {number} userId
- * @returns {Promise<object[]>} Exercises { id, titulo, ordem, resolvido }, with resolvido true or false.
- */
 async function listExercises(listId, userId) {
     const sql = `
         SELECT e.id, e.titulo, le.ordem,
-            CASE 
-                WHEN r.fk_exercicio IS NULL THEN FALSE 
-                ELSE TRUE 
-            END AS resolvido
+            COUNT(t.fk_exercicio) > 0 AS resolvido
         FROM lista_exercicio le
             JOIN exercicio e ON e.id = le.fk_exercicio
-            LEFT JOIN (
-                SELECT DISTINCT fk_lista, fk_exercicio
-                FROM tentativa
-                WHERE fk_usuario = ? AND acertou = TRUE
-            ) r ON r.fk_lista = le.fk_lista AND r.fk_exercicio = le.fk_exercicio
+            LEFT JOIN tentativa t ON t.fk_lista = le.fk_lista
+                AND t.fk_exercicio = le.fk_exercicio
+                AND t.fk_usuario = ?
+                AND t.acertou = TRUE
         WHERE le.fk_lista = ?
+        GROUP BY e.id, e.titulo, le.ordem
         ORDER BY le.ordem;
     `;
     const exercises = await database.query(sql, [userId, listId]);
 
-    for (const exercise of exercises) {
-        exercise.resolvido = exercise.resolvido === 1;
+    for (let index = 0; index < exercises.length; index++) {
+        exercises[index].resolvido = exercises[index].resolvido === 1;
     }
     return exercises;
 }
 
-/**
- * Reads an exercise's title and position.
- * @param {number} exerciseId
- * @returns {Promise<object|undefined>} The exercise { id, titulo, posicao }, or undefined when it does not exist.
- */
 async function findExercise(exerciseId) {
     const sql = `
         SELECT id, titulo, posicao
@@ -46,11 +32,6 @@ async function findExercise(exerciseId) {
     return rows[0];
 }
 
-/**
- * Reads an exercise's solution, move by move in order.
- * @param {number} exerciseId
- * @returns {Promise<string[]>} The moves in SAN, such as ["Qd8+", "Bxd8", "Re8#"]; empty when the exercise does not exist.
- */
 async function findSolution(exerciseId) {
     const sql = `
         SELECT solucao
