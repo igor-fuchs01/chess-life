@@ -165,6 +165,12 @@ main {
 .change.down::before {
   content: "▼ ";
 }
+.change.goal-reached {
+  color: var(--green-text);
+}
+.change.goal-missed {
+  color: var(--danger);
+}
 
 /* Legends: a colored square next to each name, so a color never carries the meaning alone. */
 .legend {

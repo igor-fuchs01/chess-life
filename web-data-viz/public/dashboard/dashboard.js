@@ -94,12 +94,27 @@ function renderStats(attempts, previousPeriod, lists, period) {
   renderProgress("hit-rate-progress", progress.hitRate, " p.p.");
 
   document.getElementById("solved-exercises").textContent = solvedExercises + "/" + totalExercises;
-  document.getElementById("solved-exercises-detail").textContent = calculateRate(solvedExercises, totalExercises) + "% dos exercícios";
+  renderSolvedExercisesGoal(calculateRate(solvedExercises, totalExercises));
   document.getElementById("solved-exercises-dates").textContent = periodText;
 
   document.getElementById("results-acerto").textContent = results.right;
   document.getElementById("results-erro").textContent = results.wrong;
   document.getElementById("results-hit-rate").textContent = hitRate;
+}
+
+function renderSolvedExercisesGoal(solvedRate) {
+  const element = document.getElementById("solved-exercises-detail");
+  const goalReached = solvedRate >= 70;
+
+  let goalText = "meta de " + 70 + "% atingida";
+  if (!goalReached) {
+    const missingPoints = (70 - solvedRate).toFixed();
+    goalText = "faltam " + missingPoints + " p.p. para a meta de " + 70 + "%";
+  }
+
+  element.textContent = solvedRate + "% dos exercícios, " + goalText;
+  element.classList.toggle("goal-reached", goalReached);
+  element.classList.toggle("goal-missed", !goalReached);
 }
 
 function renderProgress(elementId, difference, unit) {
