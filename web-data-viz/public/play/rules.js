@@ -83,7 +83,6 @@ function getSlideTargets(board, row, column, directions) {
 function getPawnTargets(board, row, column) {
   const targets = [];
 
-  // Only White's pawns move forward here: Black's replies are never pawn moves.
   if (board[row + 1][column] === "") {
     targets.push({ row: row + 1, column: column });
 
