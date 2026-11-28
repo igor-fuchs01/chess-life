@@ -32,7 +32,7 @@ async function countPreviousAttempts(userId, start) {
 
 function listLists(userId, period) {
     const sql = `
-        SELECT l.id, l.nome, l.descricao,
+        SELECT l.id, l.nome,
             COUNT(DISTINCT le.fk_exercicio) AS total_exercicios,
             COUNT(DISTINCT t.fk_exercicio) AS resolvidos
         FROM lista l
