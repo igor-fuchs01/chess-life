@@ -186,45 +186,54 @@ main {
   align-items: center;
   gap: 6px;
 }
-.legend b {
-  color: var(--ink);
-}
 .swatch {
   width: 10px;
   height: 10px;
 }
 
-/* Results: a donut with the hit rate in its middle, and the counts beside it. */
-.results {
+/* Levels progress: one row per level, spread over the panel's height, with the solved count,
+   a progress bar as thick as the "Acerto por nível" bars, and under it a thin bar
+   that splits the period's attempts into right and wrong. */
+.levels-progress {
   display: flex;
   flex: 1;
-  gap: 18px;
-  min-height: 0;
-}
-.results .chart {
-  flex: 1;
-}
-.results .legend {
-  align-self: center;
-  flex-shrink: 0;
   flex-direction: column;
-  gap: 8px;
+  justify-content: space-around;
+  list-style: none;
+}
+.level-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   font-size: 14px;
 }
-.donut-center {
-  position: absolute;
-  inset: 0;
+.level-head span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.level-bar {
+  height: 20px;
+  margin: 6px 0 4px;
+  background: var(--line);
+}
+.level-bar i {
+  display: block;
+  height: 100%;
+  background: var(--win);
+}
+.attempts-bar {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
+  height: 6px;
+  margin-bottom: 6px;
+  background: var(--line);
 }
-.donut-center b {
-  font-family: var(--font-heading);
-  font-size: 26px;
+.attempts-bar .acerto {
+  background: var(--win);
 }
-.donut-center span {
+.attempts-bar .erro {
+  background: var(--loss);
+}
+.level-attempts {
   color: var(--muted);
   font-size: 12px;
 }

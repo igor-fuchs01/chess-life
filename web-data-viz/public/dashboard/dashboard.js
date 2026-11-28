@@ -53,6 +53,7 @@ async function loadDashboard(period) {
 
   renderStats(performance.tentativas, performance.periodo_anterior, performance.listas, period);
   renderCharts(performance.tentativas, performance.listas, period);
+  renderLevelsProgress(performance.tentativas, performance.listas);
   renderTable(performance.tentativas, period);
 }
 
@@ -96,10 +97,6 @@ function renderStats(attempts, previousPeriod, lists, period) {
   document.getElementById("solved-exercises").textContent = solvedExercises + "/" + totalExercises;
   renderSolvedExercisesGoal(calculateRate(solvedExercises, totalExercises));
   document.getElementById("solved-exercises-dates").textContent = periodText;
-
-  document.getElementById("results-acerto").textContent = results.right;
-  document.getElementById("results-erro").textContent = results.wrong;
-  document.getElementById("results-hit-rate").textContent = hitRate;
 }
 
 function renderSolvedExercisesGoal(solvedRate) {
@@ -142,7 +139,6 @@ function renderCharts(attempts, lists, period) {
 
   charts = [
     createDailyChart(attempts, period),
-    createResultsChart(attempts),
     createLevelsChart(attempts, lists)
   ];
 }
@@ -179,31 +175,14 @@ function createDailyChart(attempts, period) {
   });
 }
 
-function createResultsChart(attempts) {
-  const results = countResults(attempts);
-
-  return new Chart(document.getElementById("results-chart"), {
-    type: "doughnut",
-    data: {
-      labels: ["Acertos", "Erros"],
-      datasets: [{
-        data: [results.right, results.wrong],
-        backgroundColor: [readCssVariable("--win"), readCssVariable("--loss")],
-        borderColor: readCssVariable("--card"),
-        borderWidth: 3
-      }]
-    },
-    options: { cutout: "68%" }
-  });
-}
-
 function createLevelsChart(attempts, lists) {
   const labels = [];
   const rates = [];
 
   for (let index = 0; index < lists.length; index++) {
+    const results = countListResults(attempts, lists[index].nome);
     labels.push(lists[index].nome);
-    rates.push(calculateListHitRate(attempts, lists[index].nome));
+    rates.push(calculateRate(results.right, results.right + results.wrong));
   }
 
   const writeRates = {
@@ -239,6 +218,29 @@ function createLevelsChart(attempts, lists) {
     },
     plugins: [writeRates]
   });
+}
+
+function renderLevelsProgress(attempts, lists) {
+  const levelsList = document.getElementById("levels-progress");
+
+  levelsList.innerHTML = "";
+  for (let index = 0; index < lists.length; index++) {
+    const list = lists[index];
+    const results = countListResults(attempts, list.nome);
+    const attemptsCount = results.right + results.wrong;
+    const solvedRate = calculateRate(list.resolvidos, list.total_exercicios);
+
+    levelsList.innerHTML += `
+      <li>
+        <div class="level-head"><b>${list.nome}</b><span>${list.resolvidos}/${list.total_exercicios} resolvidos</span></div>
+        <div class="level-bar"><i style="width: ${solvedRate}%"></i></div>
+        <div class="attempts-bar">
+          <i class="acerto" style="width: ${calculateRate(results.right, attemptsCount)}%"></i>
+          <i class="erro" style="width: ${calculateRate(results.wrong, attemptsCount)}%"></i>
+        </div>
+        <p class="level-attempts">${attemptsCount} tentativas - ${results.right} acertos - ${results.wrong} erros</p>
+      </li>`;
+  }
 }
 
 function renderTable(attempts, period) {
@@ -295,7 +297,7 @@ function countResults(attempts) {
   return { right: right, wrong: wrong };
 }
 
-function calculateListHitRate(attempts, listName) {
+function countListResults(attempts, listName) {
   const listAttempts = [];
 
   for (let index = 0; index < attempts.length; index++) {
@@ -303,7 +305,7 @@ function calculateListHitRate(attempts, listName) {
       listAttempts.push(attempts[index]);
     }
   }
-  return calculateRate(countResults(listAttempts).right, listAttempts.length);
+  return countResults(listAttempts);
 }
 
 function calculateProgress(attempts, previousPeriod) {
