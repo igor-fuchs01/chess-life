@@ -253,7 +253,7 @@ function createSquare(row, column, checkedKing) {
 
 function findCheckedKing() {
   const lastSan = moves[moves.length - 1];
-  // Only the user's solution moves carry "+" or "#", so the sign tells the check without checking the rules.
+  // when the san have # or +, the king will be marked as checked
   if (!lastSan || !(lastSan.endsWith("+") || lastSan.endsWith("#"))) {
     return null;
   }
