@@ -50,11 +50,10 @@ async function loadDashboard(period) {
   attemptsMessage.className = "message";
 
   const performance = await fetchPerformance(period);
-  const attempts = performance.tentativas;
 
-  renderStats(attempts, performance.periodo_anterior, performance.listas, period);
-  renderCharts(attempts, performance.listas, period);
-  renderTable(attempts);
+  renderStats(performance.tentativas, performance.periodo_anterior, performance.listas, period);
+  renderCharts(performance.tentativas, performance.listas, period);
+  renderTable(performance.tentativas, period);
 }
 
 async function fetchPerformance(period) {
@@ -96,6 +95,7 @@ function renderStats(attempts, previousPeriod, lists, period) {
 
   document.getElementById("solved-exercises").textContent = solvedExercises + "/" + totalExercises;
   document.getElementById("solved-exercises-detail").textContent = calculateRate(solvedExercises, totalExercises) + "% dos exercícios";
+  document.getElementById("solved-exercises-dates").textContent = periodText;
 
   document.getElementById("results-acerto").textContent = results.right;
   document.getElementById("results-erro").textContent = results.wrong;
@@ -226,11 +226,12 @@ function createLevelsChart(attempts, lists) {
   });
 }
 
-function renderTable(attempts) {
+function renderTable(attempts, period) {
   const tableBody = document.getElementById("attempts-body");
 
   document.getElementById("attempts-empty").hidden = attempts.length > 0;
   document.getElementById("attempts-table").hidden = attempts.length === 0;
+  document.getElementById("attempts-dates").textContent = formatToDayMonthYear(period.start) + " a " + formatToDayMonthYear(period.end);
 
   tableBody.innerHTML = "";
   for (let index = 0; index < attempts.length; index++) {

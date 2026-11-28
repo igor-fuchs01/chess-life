@@ -53,7 +53,10 @@
               <span class="change" id="hit-rate-progress"></span>
             </div>
             <div class="stat">
-              <p class="stat-label">Exercícios resolvidos</p>
+              <div class="stat-head">
+                <p class="stat-label">Exercícios resolvidos</p>
+                <span class="stat-dates" id="solved-exercises-dates"></span>
+              </div>
               <b id="solved-exercises">0</b>
               <span class="change" id="solved-exercises-detail"></span>
             </div>
@@ -85,7 +88,7 @@
           </div>
           <div class="panel-row">
             <div class="panel wide">
-              <div class="panel-head"><h2>Minhas tentativas</h2></div>
+              <div class="panel-head"><h2>Minhas tentativas</h2><span class="stat-dates" id="attempts-dates"></span></div>
               <div class="message" id="attempts-message" role="alert"></div>
               <p class="empty" id="attempts-empty">Nenhuma tentativa neste período. Os exercícios que você resolver no site aparecem aqui.</p>
               <div class="table-scroll">
