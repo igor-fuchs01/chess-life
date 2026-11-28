@@ -5,7 +5,6 @@
   --card: #fffaf1;
   --ink: #1f1a14;
   --muted: #6b6053;
-  /* --green colors surfaces (buttons, the dashboard band, the board frame); --green-text colors text on the page background. */
   --green: #2f4a3a;
   --green-dark: #253b2e;
   --green-text: #2f4a3a;
@@ -14,25 +13,14 @@
   --danger: #a4472f;
   --danger-bg: #f3dcd5;
   --success-bg: #dbe6dc;
-  /* Exercise results in charts and tags: right (--win) and wrong (--loss) are opposite poles.
-     Checked for color-blind readers (see "Themes" in .docs/02-web-data-viz.md). */
   --win: #2e7d4f;
   --loss: #c0492b;
-  /* Same in both themes: text on green or photo surfaces, and pieces on the board's squares. */
   --light-ink: #f4efe6;
   --dark-ink: #1f1a14;
   --on-green-muted: #c9d3c7;
   --on-green-line: rgba(244, 239, 230, 0.25);
   --overlay: rgba(31, 26, 20, 0.65);
   --shadow: rgba(31, 26, 20, 0.5);
-  /* Board design. The --square-* variables keep their wood colors in both themes:
-     --square-light and --square-dark are the two square colors;
-     --square-highlight marks the last move and the selected square;
-     --square-check marks the king in check, --square-wrong the squares of a wrong move;
-     --square-target draws the dot on an empty target square and the ring on a capture.
-     The board also uses shared variables: --green for its frame, --dark-ink for the pieces,
-     --brass for the selected square's inner border and --shadow under the board
-     (--green, --brass and --shadow change in the dark theme). */
   --square-light: #e9dcc3;
   --square-dark: #a88a63;
   --square-highlight: #d4b56a;
@@ -41,14 +29,12 @@
   --square-target: rgba(31, 26, 20, 0.28);
   --font-heading: Georgia, "Times New Roman", Times, serif;
   --font-body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Sidebar: closed it shows only the icons (rail), open it shows the labels too. */
   --sidebar-rail: 68px;
   --sidebar-open: 240px;
   --sidebar-gap: 16px;
   --sidebar-space: calc(var(--sidebar-rail) + var(--sidebar-gap) * 2);
 }
 
-/* Dark theme, set by shared/theme.js. The board squares keep their wood colors. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #1a1814;
@@ -70,8 +56,6 @@
   --shadow: rgba(0, 0, 0, 0.6);
 }
 
-/* Base */
-/* The sidebar's "Agradecimentos" link glides to its section instead of jumping. */
 html {
   scroll-behavior: smooth;
 }
@@ -107,8 +91,6 @@ section {
   padding-top: 40px;
   padding-bottom: 40px;
 }
-/* The sections span the whole window, under the sidebar; their content keeps clear of the closed sidebar
-   and is centered in the space to its right. Open, the sidebar goes over the content instead of pushing it. */
 .wrap {
   max-width: calc(1100px + var(--sidebar-space));
   margin: 0 auto;

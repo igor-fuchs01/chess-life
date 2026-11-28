@@ -52,7 +52,7 @@ async function loadDashboard(period) {
   const performance = await fetchPerformance(period);
 
   renderStats(performance.tentativas, performance.periodo_anterior, performance.listas, period);
-  renderCharts(performance.tentativas, performance.listas, period);
+  renderCharts(performance.tentativas, period);
   renderLevelsProgress(performance.tentativas, performance.listas);
   renderTable(performance.tentativas, period);
 }
@@ -132,14 +132,14 @@ function renderProgress(elementId, difference, unit) {
   element.classList.toggle("down", difference < 0);
 }
 
-function renderCharts(attempts, lists, period) {
+function renderCharts(attempts, period) {
   for (let index = 0; index < charts.length; index++) {
     charts[index].destroy();
   }
 
   charts = [
     createDailyChart(attempts, period),
-    createLevelsChart(attempts, lists)
+    createExercisesChart(attempts)
   ];
 }
 
@@ -175,48 +175,43 @@ function createDailyChart(attempts, period) {
   });
 }
 
-function createLevelsChart(attempts, lists) {
+function createExercisesChart(attempts) {
+  const exercises = countResultsPerExercise(attempts);
   const labels = [];
-  const rates = [];
+  const rightCounts = [];
+  const wrongCounts = [];
 
-  for (let index = 0; index < lists.length; index++) {
-    const results = countListResults(attempts, lists[index].nome);
-    labels.push(lists[index].nome);
-    rates.push(calculateRate(results.right, results.right + results.wrong));
+  // top 5 exercises
+  for (let position = 0; position < 5 && exercises.length > 0; position++) {
+    let mostWrongIndex = 0;
+    for (let index = 1; index < exercises.length; index++) {
+      if (exercises[index].wrong > exercises[mostWrongIndex].wrong) {
+        mostWrongIndex = index;
+      }
+    }
+
+    labels.push(exercises[mostWrongIndex].name);
+    rightCounts.push(exercises[mostWrongIndex].right);
+    wrongCounts.push(exercises[mostWrongIndex].wrong);
+    exercises.splice(mostWrongIndex, 1);
   }
 
-  const writeRates = {
-    id: "writeRates",
-    afterDatasetsDraw(chart) {
-      const context = chart.ctx;
-      const bars = chart.getDatasetMeta(0).data;
-
-      context.save();
-      context.fillStyle = readCssVariable("--ink");
-      context.font = "600 12px " + Chart.defaults.font.family;
-      context.textBaseline = "middle";
-      for (let index = 0; index < bars.length; index++) {
-        context.fillText(rates[index] + "%", bars[index].x + 6, bars[index].y);
-      }
-      context.restore();
-    }
-  };
-
-  return new Chart(document.getElementById("levels-chart"), {
+  return new Chart(document.getElementById("exercises-chart"), {
     type: "bar",
     data: {
       labels: labels,
-      datasets: [{ data: rates, backgroundColor: readCssVariable("--brass"), maxBarThickness: 20 }]
+      datasets: [
+        { label: "Erros", data: wrongCounts, backgroundColor: readCssVariable("--loss"), maxBarThickness: 20 },
+        { label: "Acertos", data: rightCounts, backgroundColor: readCssVariable("--win"), maxBarThickness: 20 }
+      ]
     },
     options: {
       indexAxis: "y",
-      layout: { padding: { right: 40 } },
       scales: {
-        x: { beginAtZero: true, max: 100 },
-        y: { grid: { display: false } }
+        x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+        y: { stacked: true, grid: { display: false } }
       }
-    },
-    plugins: [writeRates]
+    }
   });
 }
 
@@ -295,6 +290,32 @@ function countResults(attempts) {
     }
   }
   return { right: right, wrong: wrong };
+}
+
+function countResultsPerExercise(attempts) {
+  const exercises = [];
+
+  for (let attemptIndex = 0; attemptIndex < attempts.length; attemptIndex++) {
+    const attempt = attempts[attemptIndex];
+
+    let exercise = null;
+    for (let exerciseIndex = 0; exerciseIndex < exercises.length; exerciseIndex++) {
+      if (exercises[exerciseIndex].name === attempt.exercicio) {
+        exercise = exercises[exerciseIndex];
+      }
+    }
+    if (exercise === null) {
+      exercise = { name: attempt.exercicio, right: 0, wrong: 0 };
+      exercises.push(exercise);
+    }
+
+    if (attempt.acertou) {
+      exercise.right++;
+    } else {
+      exercise.wrong++;
+    }
+  }
+  return exercises;
 }
 
 function countListResults(attempts, listName) {

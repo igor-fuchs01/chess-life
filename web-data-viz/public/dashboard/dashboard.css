@@ -103,6 +103,16 @@ main {
 .panel h2 {
   font-size: 18px;
 }
+/* Info icon next to a panel title: its title attribute explains the panel on hover. */
+.info {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--muted);
+}
+.info svg {
+  width: 16px;
+  height: 16px;
+}
 /* Chart.js sizes the canvas to this box, which takes the panel's free height. */
 .chart {
   position: relative;
