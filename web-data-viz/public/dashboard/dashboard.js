@@ -95,23 +95,25 @@ function renderStats(attempts, previousPeriod, lists, period) {
   renderProgress("hit-rate-progress", progress.hitRate, " p.p.");
 
   document.getElementById("solved-exercises").textContent = solvedExercises + "/" + totalExercises;
-  renderSolvedExercisesGoal(calculateRate(solvedExercises, totalExercises));
+  renderSolvedExercisesGoal(solvedExercises);
   document.getElementById("solved-exercises-dates").textContent = periodText;
 }
 
-function renderSolvedExercisesGoal(solvedRate) {
+function renderSolvedExercisesGoal(solvedExercises) {
   const element = document.getElementById("solved-exercises-detail");
-  const goalReached = solvedRate >= 70;
+  const missingExercises = 10 - solvedExercises;
+  const goalReached = missingExercises <= 0;
 
-  let goalText = "meta de " + 70 + "% atingida";
-  if (!goalReached) {
-    const missingPoints = (70 - solvedRate).toFixed();
-    goalText = "faltam " + missingPoints + " p.p. para a meta de " + 70 + "%";
+  let goalText = "meta de " + 10 + " exercícios atingida";
+  if (missingExercises === 1) {
+    goalText = "falta 1 exercício para a meta de " + 10;
+  } else if (missingExercises > 1) {
+    goalText = "faltam " + missingExercises + " exercícios para a meta de " + 10;
   }
 
-  element.textContent = solvedRate + "% dos exercícios, " + goalText;
-  element.classList.toggle("goal-reached", goalReached);
-  element.classList.toggle("goal-missed", !goalReached);
+  element.textContent = goalText;
+  element.classList.toggle("up", goalReached);
+  element.classList.toggle("down", !goalReached);
 }
 
 function renderProgress(elementId, difference, unit) {
